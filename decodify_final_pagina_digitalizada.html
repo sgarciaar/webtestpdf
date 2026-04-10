@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decodify CLM</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap');
+
+:root {
+  --navy:       #1F5FA6;
+  --blue:       #5BAAF2;
+  --blue-light: #B0C8E8;
+  --orange:     #F5A96B;
+  --orange-dark:#E8894A;
+  --bg-warm:    #F5EDE8;
+  --bg-sidebar: #1F5FA6;
+  --white:      #FFFFFF;
+  --gray-50:    #F8F6F4;
+  --gray-100:   #EDE8E4;
+  --gray-200:   #D6CFC9;
+  --gray-400:   #9E9690;
+  --gray-600:   #6B645E;
+  --gray-800:   #3A3530;
+  --text-main:  #1A1614;
+  --text-muted: #6B645E;
+  --success:    #2E9E6B;
+  --warning:    #E8894A;
+  --danger:     #D94F4F;
+  --pending:    #7B7B7B;
+  --shadow-sm:  0 1px 3px rgba(31,95,166,0.08);
+  --shadow-md:  0 4px 16px rgba(31,95,166,0.12);
+  --shadow-lg:  0 8px 32px rgba(31,95,166,0.16);
+  --radius-sm:  6px;
+  --radius-md:  10px;
+  --radius-lg:  16px;
+  --radius-xl:  24px;
+  --sidebar-w:  220px;
+  --font: 'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg-warm);
+  color: var(--text-main);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ── Layout ─────────────────────────────────────── */
+.app-layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--bg-sidebar);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+  transition: width 0.2s;
+}
+.sidebar.collapsed { width: 56px; }
+
+.sidebar-logo {
+  padding: 20px 20px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  min-height: 64px;
+}
+.sidebar-logo svg { flex-shrink: 0; }
+.sidebar-logo .logo-text {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--white);
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sidebar.collapsed .logo-text,
+.sidebar.collapsed .nav-label,
+.sidebar.collapsed .user-info { display: none; }
+
+.sidebar-tagline {
+  margin: 12px 16px;
+  background: rgba(255,255,255,0.12);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+.sidebar-tagline .tagline-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: 3px;
+}
+.sidebar-tagline .tagline-sub {
+  font-size: 11px;
+  color: rgba(255,255,255,0.75);
+  line-height: 1.4;
+}
+.sidebar.collapsed .sidebar-tagline { display: none; }
+
+.sidebar-nav {
+  padding: 8px 10px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  color: rgba(255,255,255,0.75);
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 400;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.nav-item:hover { background: rgba(255,255,255,0.1); color: var(--white); }
+.nav-item.active { background: rgba(255,255,255,0.18); color: var(--white); font-weight: 500; }
+.nav-item svg { flex-shrink: 0; width: 18px; height: 18px; }
+.sidebar.collapsed .nav-item { justify-content: center; padding: 9px; }
+
+.sidebar-collapse-btn {
+  margin: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255,255,255,0.08);
+  border-radius: var(--radius-md);
+  color: rgba(255,255,255,0.6);
+  cursor: pointer;
+  font-size: 12px;
+  border: none;
+  width: calc(100% - 20px);
+  transition: background 0.15s;
+}
+.sidebar-collapse-btn:hover { background: rgba(255,255,255,0.15); color: white; }
+.sidebar.collapsed .sidebar-collapse-btn { justify-content: center; }
+.sidebar.collapsed .collapse-label { display: none; }
+
+.sidebar-user {
+  border-top: 1px solid rgba(255,255,255,0.12);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.user-avatar {
+  width: 32px; height: 32px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: white;
+  flex-shrink: 0;
+}
+.user-info .user-name { font-size: 13px; font-weight: 500; color: white; }
+.user-info .user-role { font-size: 11px; color: rgba(255,255,255,0.65); }
+
+.main-content {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  transition: margin-left 0.2s;
+}
+.sidebar.collapsed ~ .main-content { margin-left: 56px; }
+
+/* ── Topbar ─────────────────────────────────────── */
+.topbar {
+  background: var(--white);
+  border-bottom: 1px solid var(--gray-100);
+  padding: 0 28px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: var(--shadow-sm);
+}
+.topbar-title { font-size: 18px; font-weight: 600; color: var(--navy); flex: 1; }
+.topbar-search {
+  display: flex;
+  align-items: center;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-100);
+  border-radius: var(--radius-xl);
+  padding: 0 14px;
+  gap: 8px;
+  width: 260px;
+}
+.topbar-search input {
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text-main);
+  width: 100%;
+  padding: 8px 0;
+}
+.topbar-search input::placeholder { color: var(--gray-400); }
+.topbar-icons { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-100);
+  cursor: pointer;
+  color: var(--gray-600);
+  transition: background 0.15s;
+}
+.icon-btn:hover { background: var(--gray-100); }
+
+/* ── Page content ───────────────────────────────── */
+.page-content { padding: 28px; flex: 1; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── Cards & Stat boxes ─────────────────────────── */
+.card {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-100);
+}
+
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+
+.stat-card {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  border: 1px solid var(--gray-100);
+  box-shadow: var(--shadow-sm);
+}
+.stat-card .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 400; margin-bottom: 4px; }
+.stat-card .stat-value { font-size: 22px; font-weight: 600; color: var(--navy); line-height: 1.2; }
+.stat-card .stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+.stat-card .stat-icon { float: right; opacity: 0.5; }
+
+/* ── Status badges ─────────────────────────────── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.badge-pendiente  { background: #F0F0F0; color: var(--pending); }
+.badge-proceso    { background: #FFF3E8; color: var(--warning); }
+.badge-listo      { background: #E8F7F0; color: var(--success); }
+.badge-urgente    { background: #FDEAEA; color: var(--danger); }
+
+/* ── Buttons ────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+.btn-primary {
+  background: var(--navy);
+  color: white;
+}
+.btn-primary:hover { background: #1A4F8A; }
+
+.btn-orange {
+  background: var(--orange);
+  color: white;
+}
+.btn-orange:hover { background: var(--orange-dark); }
+
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--gray-200);
+  color: var(--text-main);
+}
+.btn-outline:hover { background: var(--gray-50); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--navy);
+  padding: 6px 10px;
+}
+.btn-ghost:hover { background: var(--gray-50); }
+
+/* ── Tables ─────────────────────────────────────── */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table thead tr {
+  background: var(--navy);
+  color: white;
+}
+.data-table thead th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+}
+.data-table thead th:first-child { border-radius: var(--radius-md) 0 0 0; }
+.data-table thead th:last-child  { border-radius: 0 var(--radius-md) 0 0; }
+.data-table tbody tr {
+  border-bottom: 1px solid var(--gray-100);
+  transition: background 0.1s;
+  cursor: pointer;
+}
+.data-table tbody tr:hover { background: var(--gray-50); }
+.data-table tbody td {
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text-main);
+}
+.data-table .doc-name { font-weight: 500; color: var(--navy); }
+
+/* ── Priority list ──────────────────────────────── */
+.priority-list { display: flex; flex-direction: column; gap: 8px; }
+.priority-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  background: var(--white);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-100);
+  font-size: 13px;
+}
+.priority-checkbox {
+  width: 16px; height: 16px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ── Modal ──────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(31,95,166,0.25);
+  backdrop-filter: blur(2px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: white;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  width: 560px;
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: translateY(16px);
+  transition: transform 0.2s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+
+.modal-header {
+  padding: 22px 24px 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-title { font-size: 17px; font-weight: 600; color: var(--navy); }
+.modal-close {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: var(--gray-100);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--gray-600);
+}
+.modal-body { padding: 20px 24px 24px; }
+
+/* ── Tabs (editor) ──────────────────────────────── */
+.editor-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--gray-100);
+  margin-bottom: 0;
+}
+.editor-tab {
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  border: none;
+  background: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.15s;
+}
+.editor-tab.active {
+  color: var(--navy);
+  border-bottom-color: var(--navy);
+  background: rgba(91,170,242,0.06);
+}
+.editor-tab:hover:not(.active) { color: var(--navy); background: var(--gray-50); }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Forms ──────────────────────────────────────── */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; display: block; }
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text-main);
+  background: var(--white);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(91,170,242,0.15);
+}
+.form-textarea { resize: vertical; min-height: 80px; }
+.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* ── Tabs (modal) ────────────────────────────────── */
+.modal-tabs {
+  display: flex;
+  background: var(--gray-50);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  margin-bottom: 16px;
+}
+.modal-tab {
+  flex: 1; padding: 7px;
+  border: none; background: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 12.5px; font-weight: 500;
+  color: var(--text-muted); cursor: pointer;
+  transition: all 0.15s;
+}
+.modal-tab.active {
+  background: var(--orange);
+  color: white;
+}
+
+/* ── Side panel ─────────────────────────────────── */
+.side-panel {
+  position: fixed;
+  top: 64px; right: 0; bottom: 0;
+  width: 300px;
+  background: white;
+  border-left: 1px solid var(--gray-100);
+  box-shadow: var(--shadow-md);
+  transform: translateX(100%);
+  transition: transform 0.2s;
+  z-index: 80;
+  overflow-y: auto;
+}
+.side-panel.open { transform: translateX(0); }
+
+.side-panel-header {
+  padding: 16px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--gray-100);
+  position: sticky; top: 0; background: white;
+}
+.side-panel-title { font-size: 15px; font-weight: 600; color: var(--navy); }
+.side-panel-body { padding: 16px 18px; }
+
+.info-row {
+  display: flex; align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--gray-50);
+  gap: 8px;
+}
+.info-label { font-size: 11px; color: var(--text-muted); width: 90px; flex-shrink: 0; padding-top: 1px; }
+.info-value { font-size: 12.5px; color: var(--text-main); font-weight: 500; }
+
+/* ── Asistente panel ────────────────────────────── */
+.asistente-panel {
+  position: fixed;
+  top: 64px; right: 0; bottom: 0;
+  width: 280px;
+  background: white;
+  border-left: 1px solid var(--gray-100);
+  box-shadow: var(--shadow-md);
+  display: flex; flex-direction: column;
+  z-index: 79;
+  transform: translateX(100%);
+  transition: transform 0.2s;
+}
+.asistente-panel.open { transform: translateX(0); }
+
+.asistente-header {
+  padding: 14px 16px;
+  background: var(--navy);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.asistente-title { font-size: 14px; font-weight: 600; color: white; display: flex; align-items: center; gap: 8px; }
+.asistente-messages { flex: 1; overflow-y: auto; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 10px; }
+
+.ai-bubble {
+  background: var(--blue-light);
+  border-radius: 12px 12px 12px 3px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--navy);
+  max-width: 90%;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.ai-bubble:hover { background: #A0C4E4; }
+
+.user-bubble {
+  background: var(--navy);
+  color: white;
+  border-radius: 12px 12px 3px 12px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  align-self: flex-end;
+  max-width: 90%;
+}
+
+.asistente-input {
+  padding: 12px;
+  border-top: 1px solid var(--gray-100);
+  display: flex; gap: 8px;
+}
+.asistente-input input {
+  flex: 1; border: 1px solid var(--gray-200);
+  border-radius: 20px; padding: 7px 12px;
+  font-family: var(--font); font-size: 12.5px;
+  outline: none;
+}
+.asistente-input input:focus { border-color: var(--blue); }
+.asistente-send {
+  width: 32px; height: 32px;
+  background: var(--orange);
+  border: none; border-radius: 50%;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: white;
+  transition: background 0.15s;
+}
+.asistente-send:hover { background: var(--orange-dark); }
+
+/* ── Editor layout (with asistente open) ────────── */
+.editor-layout {
+  display: flex;
+  gap: 0;
+  height: calc(100vh - 64px);
+}
+.editor-main { flex: 1; overflow-y: auto; padding: 24px 28px; }
+.editor-main.with-asistente { margin-right: 280px; }
+
+/* ── Cláusula list ──────────────────────────────── */
+.clausula-sidebar {
+  width: 220px;
+  background: white;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-100);
+  padding: 12px;
+  display: flex; flex-direction: column;
+  gap: 2px;
+  align-self: flex-start;
+}
+.clausula-item {
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: background 0.12s;
+  font-weight: 400;
+}
+.clausula-item:hover { background: var(--gray-50); color: var(--navy); }
+.clausula-item.active { background: rgba(31,95,166,0.08); color: var(--navy); font-weight: 500; }
+
+/* ── Timeline (actividades) ─────────────────────── */
+.activity-list { display: flex; flex-direction: column; }
+.activity-item {
+  display: flex; gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--gray-50);
+}
+.activity-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--navy);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.activity-dot.empty { background: none; border: 1.5px solid var(--gray-300, #ccc); }
+.activity-text { font-size: 12.5px; color: var(--text-main); }
+.activity-time { font-size: 11px; color: var(--text-muted); }
+
+/* ── Auth screens ───────────────────────────────── */
+.auth-layout {
+  display: flex;
+  min-height: 100vh;
+}
+.auth-sidebar {
+  width: 280px;
+  background: var(--navy);
+  padding: 40px 30px;
+  display: flex; flex-direction: column; gap: 24px;
+  flex-shrink: 0;
+}
+.auth-logo { display: flex; align-items: center; gap: 10px; }
+.auth-logo-text { font-size: 24px; font-weight: 700; color: white; letter-spacing: -0.5px; }
+.auth-tagline {
+  background: rgba(255,255,255,0.12);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+.auth-tagline-title { font-size: 14px; font-weight: 600; color: white; margin-bottom: 4px; }
+.auth-tagline-sub { font-size: 12px; color: rgba(255,255,255,0.75); }
+.auth-photo {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: rgba(255,255,255,0.1);
+  height: 200px;
+  display: flex; align-items: center; justify-content: center;
+}
+.auth-form-area {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.auth-form-box {
+  width: 100%;
+  max-width: 400px;
+  padding: 40px;
+}
+.auth-form-title { font-size: 26px; font-weight: 700; color: var(--navy); margin-bottom: 28px; }
+.auth-divider {
+  text-align: center;
+  color: var(--gray-400);
+  font-size: 12px;
+  margin: 16px 0;
+  position: relative;
+}
+.auth-divider::before, .auth-divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 38%;
+  height: 1px;
+  background: var(--gray-200);
+}
+.auth-divider::before { left: 0; }
+.auth-divider::after { right: 0; }
+.auth-btn-google {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  background: white;
+  font-family: var(--font);
+  font-size: 13px;
+  cursor: pointer;
+  width: 100%;
+  margin-bottom: 8px;
+  transition: background 0.15s;
+  color: var(--text-main);
+}
+.auth-btn-google:hover { background: var(--gray-50); }
+.auth-submit {
+  width: 100%;
+  padding: 11px;
+  background: var(--navy);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: background 0.15s;
+}
+.auth-submit:hover { background: #1A4F8A; }
+.auth-link { color: var(--navy); text-decoration: none; font-weight: 500; }
+.auth-link:hover { text-decoration: underline; }
+
+/* ── Notification ───────────────────────────────── */
+.notification {
+  position: fixed;
+  top: 80px; right: 24px;
+  background: var(--navy);
+  color: white;
+  padding: 12px 18px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  box-shadow: var(--shadow-lg);
+  z-index: 999;
+  transform: translateX(120%);
+  transition: transform 0.3s;
+}
+.notification.show { transform: translateX(0); }
+
+/* ── Semáforo ───────────────────────────────────── */
+.semaforo-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-100);
+  padding: 16px 18px;
+}
+.semaforo-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--gray-50);
+  font-size: 13px;
+}
+.semaforo-row:last-child { border-bottom: none; }
+.dot-red   { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); flex-shrink: 0; }
+.dot-amber { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); flex-shrink: 0; }
+.dot-green { width: 10px; height: 10px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+
+/* ── Utilities ──────────────────────────────────── */
+.flex { display: flex; }
+.flex-1 { flex: 1; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.gap-16 { gap: 16px; }
+.mb-8 { margin-bottom: 8px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-16 { margin-bottom: 16px; }
+.mb-20 { margin-bottom: 20px; }
+.mb-24 { margin-bottom: 24px; }
+.text-muted { color: var(--text-muted); }
+.text-sm { font-size: 12px; }
+.font-600 { font-weight: 600; }
+.text-navy { color: var(--navy); }
+
+
+/* ══ LOGIN EXTRA STYLES ══════════════════════════ */
+.auth-layout { display:flex; min-height:100vh; }
+
+.auth-left {
+  width:290px; flex-shrink:0;
+  background:var(--navy);
+  display:flex; flex-direction:column;
+  padding:36px 28px 32px; gap:22px;
+  position:relative; overflow:hidden;
+}
+.auth-left::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.06) 0%,transparent 60%);
+  pointer-events:none;
+}
+.auth-logo-row { display:flex; align-items:center; gap:11px; position:relative; }
+.auth-logo-icon {
+  width:40px; height:40px;
+  background:rgba(255,255,255,.18); border-radius:10px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.auth-logo-name { font-size:22px; font-weight:700; color:#fff; letter-spacing:-.4px; }
+.auth-tagbox {
+  background:rgba(255,255,255,.13); border-radius:12px; padding:15px 17px; position:relative;
+}
+.auth-tagbox-t { font-size:13px; font-weight:600; color:#fff; margin-bottom:5px; }
+.auth-tagbox-s { font-size:12px; color:rgba(255,255,255,.72); line-height:1.55; }
+.auth-photo-area {
+  border-radius:16px; flex:1; background:rgba(255,255,255,.08);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden; min-height:160px;
+}
+.auth-right {
+  flex:1; display:flex; align-items:center; justify-content:center; padding:40px 32px;
+}
+.auth-view { display:none; animation:authFadeIn .22s ease; }
+.auth-view.active { display:block; }
+@keyframes authFadeIn { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+
+.auth-form-box { width:100%; max-width:390px; }
+.auth-form-title-new {
+  font-size:26px; font-weight:700; color:var(--navy);
+  margin-bottom:26px; text-align:center; letter-spacing:-.3px;
+}
+.auth-inp-wrap { position:relative; margin-bottom:13px; }
+.auth-inp-wrap input {
+  width:100%; padding:11px 14px 11px 40px;
+  border:1.5px solid var(--gray-200); border-radius:10px;
+  font-family:var(--font); font-size:13.5px; color:var(--text-main);
+  background:#fff; outline:none;
+  transition:border-color .15s, box-shadow .15s;
+}
+.auth-inp-wrap input::placeholder { color:var(--gray-400); }
+.auth-inp-wrap input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(91,170,242,.18); }
+.auth-inp-wrap input.inp-error { border-color:var(--danger); box-shadow:0 0 0 3px rgba(217,79,79,.12); }
+.auth-inp-wrap .iL { position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.4;pointer-events:none; }
+.auth-inp-wrap .iR { position:absolute;right:10px;top:50%;transform:translateY(-50%);opacity:.4;cursor:pointer;background:none;border:none;padding:4px;display:flex;align-items:center; }
+.auth-inp-wrap .iR:hover { opacity:.7; }
+.auth-ferr { font-size:11.5px; color:var(--danger); margin-top:-9px; margin-bottom:9px; padding-left:2px; display:none; }
+.auth-ferr.show { display:block; }
+
+.auth-forgot-row { text-align:right; margin-bottom:18px; }
+.auth-forgot-lnk { font-size:12.5px; color:var(--navy); font-weight:500; cursor:pointer; }
+.auth-forgot-lnk:hover { text-decoration:underline; }
+
+.auth-btn-submit {
+  width:100%; padding:12px;
+  background:var(--navy); color:#fff;
+  border:none; border-radius:10px;
+  font-family:var(--font); font-size:14.5px; font-weight:600;
+  cursor:pointer; transition:background .15s, box-shadow .15s;
+  box-shadow:0 2px 8px rgba(31,95,166,.22);
+  position:relative;
+}
+.auth-btn-submit:hover { background:#1A4F8A; box-shadow:0 4px 14px rgba(31,95,166,.3); }
+.auth-btn-submit:active { transform:scale(.98); }
+.auth-btn-submit.loading { color:transparent; pointer-events:none; }
+.auth-btn-submit.loading::after {
+  content:''; position:absolute;
+  width:18px; height:18px; border-radius:50%;
+  border:2.5px solid rgba(255,255,255,.35);
+  border-top-color:#fff;
+  animation:spin .7s linear infinite;
+  top:50%; left:50%; transform:translate(-50%,-50%);
+}
+@keyframes spin { to { transform:translate(-50%,-50%) rotate(360deg); } }
+
+.auth-divider-new {
+  display:flex; align-items:center; gap:12px;
+  margin:18px 0; font-size:12px; color:var(--gray-400);
+}
+.auth-divider-new::before,.auth-divider-new::after { content:''; flex:1; height:1px; background:var(--gray-200); }
+
+.auth-sso-row { display:flex; gap:10px; }
+.auth-sso-btn {
+  flex:1; display:flex; align-items:center; justify-content:center; gap:8px;
+  padding:10px 6px; border:1.5px solid var(--gray-200); border-radius:10px;
+  background:#fff; font-family:var(--font); font-size:12px; font-weight:500;
+  color:var(--text-main); cursor:pointer; transition:background .13s, border-color .13s;
+}
+.auth-sso-btn:hover { background:var(--gray-50); border-color:var(--gray-200); }
+
+.auth-bottom-txt { margin-top:18px; text-align:center; font-size:13px; color:var(--text-muted); }
+.auth-lnk { color:var(--navy); font-weight:500; cursor:pointer; }
+.auth-lnk:hover { text-decoration:underline; }
+
+.auth-banner-err {
+  background:#FEF0F0; border:1px solid #F5C5C5; border-radius:10px;
+  padding:10px 14px; margin-bottom:14px; font-size:13px; color:var(--danger);
+  display:none; align-items:center; gap:8px;
+}
+.auth-banner-err.show { display:flex; }
+.auth-banner-ok {
+  background:#EBF9F2; border:1px solid #B2E5CE; border-radius:10px;
+  padding:10px 14px; margin-bottom:14px; font-size:13px; color:var(--success);
+  display:none; align-items:center; gap:8px;
+}
+.auth-banner-ok.show { display:flex; }
+
+.auth-check-row { display:flex; align-items:flex-start; gap:9px; margin-bottom:14px; }
+.auth-check-row input[type=checkbox] { width:15px; height:15px; margin-top:2px; accent-color:var(--navy); flex-shrink:0; cursor:pointer; }
+.auth-check-row label { font-size:12.5px; color:var(--text-muted); cursor:pointer; line-height:1.5; }
+
+.auth-back-btn {
+  display:flex; align-items:center; gap:6px;
+  background:none; border:none; font-family:var(--font);
+  font-size:13px; color:var(--text-muted); cursor:pointer;
+  padding:0; margin-bottom:18px; transition:color .13s;
+}
+.auth-back-btn:hover { color:var(--navy); }
+
+/* Strength bar */
+.strength-wrap { margin-bottom:13px; }
+.strength-bars { display:flex; gap:4px; margin-bottom:3px; }
+.strength-bar { flex:1; height:4px; border-radius:99px; background:var(--gray-200); transition:background .2s; }
+.strength-lbl { font-size:11.5px; color:var(--gray-400); }
+
+/* Sidebar user logout style */
+.sidebar-user { cursor:pointer; transition:background .13s; }
+.sidebar-user:hover { background:rgba(255,255,255,.08); border-radius:10px; }
+
+</style>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231F5FA6'/><text y='24' x='4' font-size='22' fill='white'>≡</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║          AUTH SCREENS                    ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+
+<!-- ── AUTH SCREEN (login) ── -->
+<div id="auth-screen" style="display:none">
+  <div class="auth-layout">
+
+    <!-- LEFT -->
+    <div class="auth-left">
+      <div class="auth-logo-row">
+        <div class="auth-logo-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <rect x="1" y="2" width="12" height="18" rx="2" stroke="white" stroke-width="2"/>
+            <path d="M9 7L16 11L9 15" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="auth-logo-name">ecodify</span>
+      </div>
+
+      <div class="auth-tagbox">
+        <div class="auth-tagbox-t">Recupera tu tiempo</div>
+        <div class="auth-tagbox-s">Contratos inteligentes para el abogado moderno. Simple, rápido y seguro.</div>
+      </div>
+
+      <div class="auth-photo-area">
+        <svg viewBox="0 0 234 200" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
+          <rect width="234" height="200" fill="#1a5090"/>
+          <rect x="160" y="10" width="60" height="90" rx="4" fill="rgba(255,255,255,.08)"/>
+          <line x1="190" y1="10" x2="190" y2="100" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+          <line x1="160" y1="55" x2="220" y2="55" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+          <rect x="20" y="130" width="200" height="8" rx="3" fill="rgba(255,255,255,.18)"/>
+          <rect x="30" y="138" width="6" height="40" fill="rgba(255,255,255,.1)"/>
+          <rect x="198" y="138" width="6" height="40" fill="rgba(255,255,255,.1)"/>
+          <rect x="90" y="90" width="70" height="44" rx="3" fill="rgba(255,255,255,.15)"/>
+          <rect x="94" y="94" width="62" height="36" rx="2" fill="rgba(91,170,242,.25)"/>
+          <rect x="98" y="99" width="30" height="2" rx="1" fill="rgba(255,255,255,.4)"/>
+          <rect x="98" y="104" width="40" height="2" rx="1" fill="rgba(255,255,255,.3)"/>
+          <rect x="98" y="109" width="24" height="2" rx="1" fill="rgba(255,255,255,.25)"/>
+          <rect x="80" y="134" width="90" height="4" rx="2" fill="rgba(255,255,255,.15)"/>
+          <ellipse cx="72" cy="118" rx="18" ry="14" fill="rgba(255,255,255,.18)"/>
+          <circle cx="72" cy="98" r="12" fill="rgba(255,255,255,.22)"/>
+          <ellipse cx="72" cy="90" rx="12" ry="6" fill="rgba(245,169,107,.6)"/>
+          <ellipse cx="178" cy="105" rx="16" ry="18" fill="rgba(255,255,255,.15)"/>
+          <circle cx="178" cy="82" r="11" fill="rgba(255,255,255,.2)"/>
+          <ellipse cx="178" cy="75" rx="11" ry="5" fill="rgba(30,80,140,.6)"/>
+          <line x1="164" y1="108" x2="148" y2="120" stroke="rgba(255,255,255,.2)" stroke-width="5" stroke-linecap="round"/>
+          <rect x="40" y="110" width="36" height="24" rx="2" fill="rgba(255,255,255,.2)"/>
+          <rect x="44" y="114" width="20" height="2" rx="1" fill="rgba(255,255,255,.5)"/>
+          <rect x="44" y="118" width="26" height="2" rx="1" fill="rgba(255,255,255,.4)"/>
+          <rect x="44" y="122" width="16" height="2" rx="1" fill="rgba(255,255,255,.35)"/>
+          <rect x="0" y="176" width="234" height="24" fill="rgba(0,0,0,.15)"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="auth-right">
+      <div class="auth-form-box">
+
+        <!-- VIEW: LOGIN -->
+        <div class="auth-view active" id="av-login">
+          <div class="auth-form-title-new">Te damos la Bienvenida</div>
+
+          <div class="auth-banner-err" id="login-err">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="login-err-msg">Correo o contraseña incorrectos.</span>
+          </div>
+
+          <div class="auth-inp-wrap">
+            <svg class="iL" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/></svg>
+            <input type="email" id="li-email" placeholder="juan.perez@gmail.com" autocomplete="email">
+          </div>
+          <div class="auth-ferr" id="fe-email">Ingresa un correo válido.</div>
+
+          <div class="auth-inp-wrap">
+            <svg class="iL" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="li-pass" placeholder="contraseña" autocomplete="current-password">
+            <button class="iR" onclick="Auth.togglePwd('li-pass',this)" tabindex="-1">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="auth-ferr" id="fe-pass">Mínimo 6 caracteres.</div>
+
+          <div class="auth-forgot-row">
+            <span class="auth-forgot-lnk" onclick="Auth.show('av-forgot')">¿Olvidaste tu contraseña?</span>
+          </div>
+
+          <button class="auth-btn-submit" id="btn-login" onclick="Auth.login()">Ingresar</button>
+
+          <div class="auth-divider-new">o acceder con tu cuenta</div>
+
+          <div class="auth-sso-row">
+            <button class="auth-sso-btn" onclick="Auth.sso('Microsoft 365')">
+              <svg width="15" height="15" viewBox="0 0 21 21"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+              Microsoft 365
+            </button>
+            <button class="auth-sso-btn" onclick="Auth.sso('Google Workspace')">
+              <svg width="15" height="15" viewBox="0 0 24 24"><path fill="#EA4335" d="M5.27 9.76A7.08 7.08 0 0 1 12 4.9c1.76 0 3.35.65 4.58 1.7l3.4-3.4A11.95 11.95 0 0 0 12 1C8.03 1 4.6 3.03 2.73 6.1l2.54 3.66z"/><path fill="#34A853" d="M16.04 18.01A7.06 7.06 0 0 1 12 19.1c-2.9 0-5.39-1.76-6.55-4.3L2.9 18.44A11.97 11.97 0 0 0 12 23c3.18 0 6.07-1.15 8.26-3.04l-4.22-1.95z"/><path fill="#FBBC05" d="M19.1 12c0-.68-.07-1.34-.19-1.97H12v3.73h4.01a3.45 3.45 0 0 1-1.48 2.26l4.22 1.95A11.93 11.93 0 0 0 19.1 12z"/><path fill="#4285F4" d="M5.45 14.79A7.1 7.1 0 0 1 4.9 12c0-.97.17-1.9.47-2.76L2.73 5.58A11.94 11.94 0 0 0 1 12c0 1.93.46 3.75 1.27 5.36l3.18-2.57z"/></svg>
+              Google workspace
+            </button>
+          </div>
+
+          <div class="auth-bottom-txt" style="margin-top:18px">
+            ¿No tienes cuenta? <span class="auth-lnk" onclick="Auth.show('av-register')">Crear cuenta</span>
+          </div>
+          <div class="auth-bottom-txt" style="margin-top:10px">
+            <span class="auth-lnk" style="color:var(--text-muted);font-size:12px" onclick="App.notify('Términos próximamente')">Términos de privacidad</span>
+          </div>
+        </div>
+
+        <!-- VIEW: REGISTER -->
+        <div class="auth-view" id="av-register">
+          <div class="auth-form-title-new">Crear Cuenta</div>
+
+          <div class="auth-sso-row" style="margin-bottom:14px">
+            <button class="auth-sso-btn" style="flex:1;padding:11px" onclick="Auth.sso('Google')">
+              <svg width="15" height="15" viewBox="0 0 24 24"><path fill="#EA4335" d="M5.27 9.76A7.08 7.08 0 0 1 12 4.9c1.76 0 3.35.65 4.58 1.7l3.4-3.4A11.95 11.95 0 0 0 12 1C8.03 1 4.6 3.03 2.73 6.1l2.54 3.66z"/><path fill="#34A853" d="M16.04 18.01A7.06 7.06 0 0 1 12 19.1c-2.9 0-5.39-1.76-6.55-4.3L2.9 18.44A11.97 11.97 0 0 0 12 23c3.18 0 6.07-1.15 8.26-3.04l-4.22-1.95z"/><path fill="#FBBC05" d="M19.1 12c0-.68-.07-1.34-.19-1.97H12v3.73h4.01a3.45 3.45 0 0 1-1.48 2.26l4.22 1.95A11.93 11.93 0 0 0 19.1 12z"/><path fill="#4285F4" d="M5.45 14.79A7.1 7.1 0 0 1 4.9 12c0-.97.17-1.9.47-2.76L2.73 5.58A11.94 11.94 0 0 0 1 12c0 1.93.46 3.75 1.27 5.36l3.18-2.57z"/></svg>
+              Continuar con Google
+            </button>
+            <button class="auth-sso-btn" style="flex:1;padding:11px" onclick="Auth.sso('LinkedIn')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="#0077B5"><path d="M19 3H5C3.9 3 3 3.9 3 5v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H6.5v-7H9v7zm-1.25-8a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zM18 17h-2.5v-3.5c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5V17H10v-7h2.5v1.1A3.48 3.48 0 0 1 15 9.5c1.93 0 3 1.57 3 3.5V17z"/></svg>
+              Continuar con Linkedin
+            </button>
+          </div>
+
+          <div class="auth-divider-new">o regístrate con tu correo</div>
+
+          <div class="auth-inp-wrap">
+            <svg class="iL" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/></svg>
+            <input type="email" id="reg-email" placeholder="Correo electrónico" autocomplete="email">
+          </div>
+          <div class="auth-ferr" id="fe-reg-email">Ingresa un correo válido.</div>
+
+          <div class="auth-inp-wrap">
+            <svg class="iL" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="reg-pass" placeholder="Contraseña" autocomplete="new-password">
+            <button class="iR" onclick="Auth.togglePwd('reg-pass',this)" tabindex="-1">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="auth-ferr" id="fe-reg-pass">Mínimo 6 caracteres.</div>
+
+          <div class="strength-wrap" id="strength-wrap" style="display:none">
+            <div class="strength-bars">
+              <div class="strength-bar" id="sb1"></div><div class="strength-bar" id="sb2"></div>
+              <div class="strength-bar" id="sb3"></div><div class="strength-bar" id="sb4"></div>
+            </div>
+            <div class="strength-lbl" id="strength-lbl"></div>
+          </div>
+
+          <div class="auth-check-row">
+            <input type="checkbox" id="reg-terms">
+            <label for="reg-terms">Acepto los <span class="auth-lnk" onclick="App.notify('Términos próximamente')">términos y Política de Privacidad</span></label>
+          </div>
+          <div class="auth-ferr" id="fe-terms">Debes aceptar los términos para continuar.</div>
+
+          <button class="auth-btn-submit" id="btn-register" onclick="Auth.register()">Registrarse</button>
+
+          <div class="auth-bottom-txt" style="margin-top:16px">
+            ¿Ya tienes cuenta? <span class="auth-lnk" onclick="Auth.show('av-login')">Iniciar Sesión</span>
+          </div>
+        </div>
+
+        <!-- VIEW: FORGOT -->
+        <div class="auth-view" id="av-forgot">
+          <button class="auth-back-btn" onclick="Auth.show('av-login')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            Volver al inicio de sesión
+          </button>
+          <div class="auth-form-title-new" style="margin-bottom:10px">Recuperar contraseña</div>
+          <p style="font-size:13.5px;color:var(--text-muted);text-align:center;margin-bottom:22px;line-height:1.6">
+            Ingresa tu correo y te enviaremos un enlace para restablecer tu contraseña.
+          </p>
+
+          <div class="auth-banner-ok" id="forgot-ok">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+            Correo enviado. Revisa tu bandeja de entrada.
+          </div>
+
+          <div class="auth-inp-wrap">
+            <svg class="iL" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/></svg>
+            <input type="email" id="forgot-email" placeholder="juan.perez@gmail.com" autocomplete="email">
+          </div>
+          <div class="auth-ferr" id="fe-forgot">Ingresa un correo válido.</div>
+
+          <button class="auth-btn-submit" id="btn-forgot" onclick="Auth.forgot()">Enviar enlace</button>
+          <div class="auth-bottom-txt" style="margin-top:16px">
+            ¿Recordaste tu contraseña? <span class="auth-lnk" onclick="Auth.show('av-login')">Ingresar</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║          MAIN APP                        ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="app-screen">
+<div class="app-layout">
+
+  <!-- ── SIDEBAR ─────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <svg width="30" height="30" viewBox="0 0 36 36" fill="none">
+        <rect width="36" height="36" rx="8" fill="rgba(255,255,255,0.15)"/>
+        <path d="M8 10h14a6 6 0 0 1 0 12H8V10z" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>
+        <line x1="24" y1="22" x2="28" y2="26" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <span class="logo-text">ecodify</span>
+    </div>
+
+    <div class="sidebar-tagline">
+      <div class="tagline-title">Recupera tu tiempo</div>
+      <div class="tagline-sub">Contratos inteligentes para el abogado moderno.</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a class="nav-item active" data-page="home">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="nav-label">Inicio</span>
+      </a>
+      <a class="nav-item" data-page="contratos">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span class="nav-label">Mis contratos</span>
+      </a>
+      <a class="nav-item" data-page="calendario">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span class="nav-label">Calendario</span>
+      </a>
+      <a class="nav-item" data-page="contactos">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="nav-label">Contactos</span>
+      </a>
+    </nav>
+
+    <div style="padding:8px 10px;margin-bottom:4px">
+      <button class="sidebar-collapse-btn" id="collapse-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transition:transform 0.2s"><polyline points="15 18 9 12 15 6"/></svg>
+        <span class="collapse-label">Colapsar</span>
+      </button>
+    </div>
+
+    <div class="sidebar-nav" style="margin-top:auto;padding-top:0">
+      <a class="nav-item" onclick="void(0)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        <span class="nav-label">Configuración</span>
+      </a>
+    </div>
+
+
+    <div class="sidebar-user" onclick="logout()" title="Cerrar sesión">
+      <div class="user-avatar" id="sb-avatar">JP</div>
+      <div class="user-info">
+        <div class="user-name" id="sb-name">Juan Pérez</div>
+        <div class="user-role" id="sb-role">Abogado</div>
+      </div>
+      <svg style="margin-left:auto;opacity:.45;flex-shrink:0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </div>
+
+  </aside>
+
+  <!-- ── MAIN ────────────────────────────────── -->
+  <div class="main-content">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-title">Bienvenido, Juan</div>
+      <div class="topbar-search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity="0.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Buscar">
+      </div>
+      <div class="topbar-icons">
+        <div class="icon-btn" title="Notificaciones" style="position:relative">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <div style="position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--orange);border-radius:50%;border:1.5px solid white"></div>
+        </div>
+        <div class="icon-btn" title="Asistente IA" id="asistente-toggle">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <div class="icon-btn" title="Cerrar sesión" onclick="logout()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAGES ──────────────────────────────── -->
+
+    <!-- HOME -->
+    <div class="page active" id="page-home">
+      <div class="page-content">
+
+        <div class="stat-grid">
+          <!-- En progreso -->
+          <div class="stat-card" style="cursor:pointer" onclick="App.navigate('contratos')">
+            <div class="flex items-center justify-between mb-8">
+              <div class="stat-label">En progreso</div>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2" opacity="0.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+            </div>
+            <div class="stat-value">12 ACTIVOS</div>
+            <div class="stat-sub" style="color:var(--danger);font-weight:500;margin-top:4px">3 Urgentes</div>
+          </div>
+
+          <!-- Por firmar -->
+          <div class="stat-card" style="cursor:pointer" onclick="App.navigate('contratos')">
+            <div class="flex items-center justify-between mb-8">
+              <div class="stat-label">Por firmar</div>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2" opacity="0.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </div>
+            <div class="stat-value">5 ESPERANDO</div>
+            <div class="stat-sub" style="color:var(--text-muted);margin-top:4px">2 con cliente</div>
+          </div>
+
+          <!-- Por vencer -->
+          <div class="stat-card" style="cursor:pointer" onclick="App.navigate('calendario')">
+            <div class="flex items-center justify-between mb-8">
+              <div class="stat-label">Por vencer</div>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2" opacity="0.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div class="stat-value">8 EVENTOS</div>
+            <div class="stat-sub" style="color:var(--blue);font-weight:500;margin-top:4px;cursor:pointer">ver calendario completo</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 280px;gap:16px">
+
+          <!-- Prioridades + Semáforo -->
+          <div>
+            <div class="card" style="padding:18px 20px;margin-bottom:16px">
+              <div class="flex items-center justify-between mb-16">
+                <div style="font-size:14px;font-weight:600;color:var(--navy)">Prioridades</div>
+              </div>
+              <div class="priority-list">
+                <div class="priority-item">
+                  <div class="priority-checkbox"></div>
+                  <span>Revisar comentarios en contrato Promesa El Canto</span>
+                  <span class="badge badge-urgente" style="margin-left:auto">Urgente</span>
+                </div>
+                <div class="priority-item">
+                  <div class="priority-checkbox"></div>
+                  <span>Enviar borrador contrato arriendo Providencia a cliente</span>
+                  <span class="badge badge-proceso" style="margin-left:auto">Hoy</span>
+                </div>
+                <div class="priority-item">
+                  <div class="priority-checkbox"></div>
+                  <span>Solicitar firma electrónica a Transportes Pucón Ltda.</span>
+                  <span class="badge badge-proceso" style="margin-left:auto">Pendiente</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Semáforo -->
+            <div class="semaforo-card">
+              <div style="font-size:14px;font-weight:600;color:var(--navy);margin-bottom:12px">Semáforo de riesgo</div>
+              <div class="semaforo-row"><div class="dot-red"></div><span style="flex:1">Contratos estancados +7 días</span><span style="font-weight:600;color:var(--danger)">3</span></div>
+              <div class="semaforo-row"><div class="dot-amber"></div><span style="flex:1">Con cliente o contraparte</span><span style="font-weight:600;color:var(--orange)">4</span></div>
+              <div class="semaforo-row"><div class="dot-green"></div><span style="flex:1">Avanzando normalmente</span><span style="font-weight:600;color:var(--success)">5</span></div>
+            </div>
+          </div>
+
+          <!-- Nuevo Contrato CTA -->
+          <div>
+            <div class="card" style="padding:20px;background:var(--orange);border:none;cursor:pointer;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px" data-go-editor="true" onclick="App.navigate('editor')">
+              <div style="width:48px;height:48px;background:rgba(255,255,255,0.25);border-radius:50%;display:flex;align-items:center;justify-content:center">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+              <div style="font-size:15px;font-weight:600;color:white;text-align:center">Nuevo Contrato</div>
+              <div style="font-size:12px;color:rgba(255,255,255,0.8);text-align:center">Redacta, negocia y firma en un solo lugar</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CONTRATOS -->
+    <div class="page" id="page-contratos">
+      <div class="page-content">
+
+        <div class="flex items-center justify-between mb-20">
+          <div class="flex items-center gap-8">
+            <div class="topbar-search" style="width:320px">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity="0.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" placeholder="Buscar contrato, cliente...">
+            </div>
+            <button class="btn btn-outline">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="12" y1="18" x2="12" y2="18"/></svg>
+              Filtrar
+            </button>
+          </div>
+          <button class="btn btn-orange" onclick="App.navigate('editor')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nuevo contrato
+          </button>
+        </div>
+
+        <div class="card" style="overflow:hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Documento</th>
+                <th>Modificado</th>
+                <th>Cliente</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="contract-row" data-open-side="true">
+                <td><div class="doc-name">Promesa de Compraventa – Parcela El Canto</div></td>
+                <td class="text-muted">15/01/2026</td>
+                <td>Pedro López</td>
+                <td><span class="badge badge-pendiente">⦁ Pendiente</span></td>
+              </tr>
+              <tr class="contract-row">
+                <td><div class="doc-name">Contrato de Arriendo – Providencia 834</div></td>
+                <td class="text-muted">10/01/2026</td>
+                <td>María González</td>
+                <td><span class="badge badge-proceso">⦁ En proceso</span></td>
+              </tr>
+              <tr class="contract-row">
+                <td><div class="doc-name">Compraventa Departamento – Las Condes</div></td>
+                <td class="text-muted">05/01/2026</td>
+                <td>Empresa ABC Ltda.</td>
+                <td><span class="badge badge-listo">✓ Listo</span></td>
+              </tr>
+              <tr class="contract-row">
+                <td><div class="doc-name">Promesa de Compraventa – Parcela El Canto</div></td>
+                <td class="text-muted">20/12/2025</td>
+                <td>Roberto Fuentes</td>
+                <td><span class="badge badge-proceso">⦁ En proceso</span></td>
+              </tr>
+              <tr class="contract-row">
+                <td><div class="doc-name">Mandato Especial de Venta</div></td>
+                <td class="text-muted">18/12/2025</td>
+                <td>Claudia Martínez</td>
+                <td><span class="badge badge-listo">✓ Listo</span></td>
+              </tr>
+              <tr class="contract-row">
+                <td><div class="doc-name">Contrato de Trabajo – Cargo Gerente</div></td>
+                <td class="text-muted">12/12/2025</td>
+                <td>Transportes Pucón Ltda.</td>
+                <td><span class="badge badge-pendiente">⦁ Pendiente</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CALENDARIO -->
+    <div class="page" id="page-calendario">
+      <div class="page-content">
+        <div style="display:grid;grid-template-columns:1fr 280px;gap:20px">
+
+          <!-- Calendar grid -->
+          <div class="card" style="padding:20px">
+            <div class="flex items-center justify-between mb-20">
+              <button class="btn btn-ghost">← Anterior</button>
+              <div style="font-size:16px;font-weight:600;color:var(--navy)">Abril 2026</div>
+              <button class="btn btn-ghost">Siguiente →</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center">
+              <!-- Days of week -->
+              <div style="font-size:11px;font-weight:600;color:var(--text-muted);padding:6px">Lu</div>
+              <div style="font-size:11px;font-weight:600;color:var(--text-muted);padding:6px">Ma</div>
+              <div style="font-size:11px;font-weight:600;color:var(--text-muted);padding:6px">Mi</div>
+              <div style="font-size:11px;font-weight:600;color:var(--text-muted);padding:6px">Ju</div>
+              <div style="font-size:11px;font-weight:600;color:var(--text-muted);padding:6px">Vi</div>
+              <div style="font-size:11px;font-weight:600;color:var(--text-muted);padding:6px">Sá</div>
+              <div style="font-size:11px;font-weight:600;color:var(--text-muted);padding:6px">Do</div>
+              <!-- Week 1 -->
+              <div class="cal-day"></div>
+              <div class="cal-day">1</div>
+              <div class="cal-day">2</div>
+              <div class="cal-day">3</div>
+              <div class="cal-day">4</div>
+              <div class="cal-day">5</div>
+              <div class="cal-day">6</div>
+              <!-- Week 2 -->
+              <div class="cal-day">7</div>
+              <div class="cal-day">8</div>
+              <div class="cal-day today">9</div>
+              <div class="cal-day has-event">10</div>
+              <div class="cal-day">11</div>
+              <div class="cal-day">12</div>
+              <div class="cal-day">13</div>
+              <!-- Week 3 -->
+              <div class="cal-day has-event">14</div>
+              <div class="cal-day">15</div>
+              <div class="cal-day">16</div>
+              <div class="cal-day">17</div>
+              <div class="cal-day has-event">18</div>
+              <div class="cal-day">19</div>
+              <div class="cal-day">20</div>
+              <!-- Week 4 -->
+              <div class="cal-day">21</div>
+              <div class="cal-day has-event">22</div>
+              <div class="cal-day">23</div>
+              <div class="cal-day">24</div>
+              <div class="cal-day">25</div>
+              <div class="cal-day has-event">26</div>
+              <div class="cal-day">27</div>
+              <!-- Week 5 -->
+              <div class="cal-day">28</div>
+              <div class="cal-day has-event">29</div>
+              <div class="cal-day">30</div>
+              <div class="cal-day"></div><div class="cal-day"></div><div class="cal-day"></div><div class="cal-day"></div>
+            </div>
+          </div>
+
+          <!-- Upcoming events -->
+          <div>
+            <div class="card" style="padding:18px">
+              <div style="font-size:14px;font-weight:600;color:var(--navy);margin-bottom:14px">Próximos eventos</div>
+              <div class="activity-list">
+                <div class="activity-item">
+                  <div class="activity-dot" style="background:var(--danger)"></div>
+                  <div>
+                    <div class="activity-text" style="font-weight:500">Vencimiento Promesa El Canto</div>
+                    <div class="activity-time">10 Abril · Urgente</div>
+                  </div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-dot" style="background:var(--orange)"></div>
+                  <div>
+                    <div class="activity-text" style="font-weight:500">Renovación automática arriendo</div>
+                    <div class="activity-time">14 Abril · Alerta</div>
+                  </div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-dot"></div>
+                  <div>
+                    <div class="activity-text" style="font-weight:500">Reunión firma Empresa ABC</div>
+                    <div class="activity-time">18 Abril</div>
+                  </div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-dot"></div>
+                  <div>
+                    <div class="activity-text" style="font-weight:500">Entrega contrato trabajo</div>
+                    <div class="activity-time">22 Abril</div>
+                  </div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-dot"></div>
+                  <div>
+                    <div class="activity-text" style="font-weight:500">Revisión mandato especial</div>
+                    <div class="activity-time">29 Abril</div>
+                  </div>
+                </div>
+              </div>
+              <button class="btn btn-orange" style="width:100%;margin-top:14px;justify-content:center">+ Crear evento</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTACTOS -->
+    <div class="page" id="page-contactos">
+      <div class="page-content">
+        <div class="flex items-center justify-between mb-20">
+          <div class="topbar-search" style="width:320px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity="0.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Buscar por cliente...">
+          </div>
+          <button class="btn btn-orange" data-open-modal="modal-nuevo-contacto">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nuevo contacto
+          </button>
+        </div>
+
+        <div class="card" style="overflow:hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>RUT / Pasaporte</th>
+                <th>Estado civil</th>
+                <th>Correo</th>
+                <th>Contratos</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="cursor:pointer" class="contract-row"><td><div class="doc-name">Pedro López Martínez</div></td><td class="text-muted">15.236.789-2</td><td>Casado</td><td>pedro.lopez@mail.com</td><td><span class="badge badge-proceso">3 activos</span></td></tr>
+              <tr style="cursor:pointer" class="contract-row"><td><div class="doc-name">María González Soto</div></td><td class="text-muted">12.456.123-K</td><td>Soltera</td><td>m.gonzalez@mail.com</td><td><span class="badge badge-proceso">1 activo</span></td></tr>
+              <tr style="cursor:pointer" class="contract-row"><td><div class="doc-name">Empresa ABC Ltda.</div></td><td class="text-muted">76.543.210-5</td><td>Persona jurídica</td><td>contacto@abc.cl</td><td><span class="badge badge-listo">1 cerrado</span></td></tr>
+              <tr style="cursor:pointer" class="contract-row"><td><div class="doc-name">Transportes Pucón Ltda.</div></td><td class="text-muted">77.012.345-1</td><td>Persona jurídica</td><td>admin@pucón.cl</td><td><span class="badge badge-pendiente">1 pendiente</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- EDITOR DE CONTRATO -->
+    <div class="page" id="page-editor">
+      <div style="padding:20px 28px 0;border-bottom:1px solid var(--gray-100);background:white;display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="btn btn-ghost" onclick="App.navigate('contratos')" style="color:var(--text-muted)">← Volver</button>
+          <div style="font-size:16px;font-weight:600;color:var(--navy)">Promesa Compraventa Juan Pérez</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;padding-bottom:1px">
+          <button class="btn btn-outline" onclick="App.notify('Borrador guardado')">Guardar borrador</button>
+          <button class="btn btn-orange" id="asistente-toggle-editor" onclick="App.openAsistente()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Asistente IA
+          </button>
+        </div>
+      </div>
+
+      <div style="background:white;padding:0 28px">
+        <div class="editor-tabs">
+          <button class="editor-tab active" data-tab="tab-partes">Partes</button>
+          <button class="editor-tab" data-tab="tab-clausulas">Cláusulas</button>
+          <button class="editor-tab" data-tab="tab-gestion">Gestión</button>
+        </div>
+      </div>
+
+      <!-- TAB: Partes -->
+      <div class="tab-panel active" id="tab-partes">
+        <div class="editor-main">
+
+          <div class="card" style="padding:20px;margin-bottom:16px">
+            <div style="font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:14px;display:flex;align-items:center;gap:8px">
+              Parte vendedora
+              <button class="btn btn-outline" style="padding:4px 10px;font-size:12px" data-open-modal="modal-agregar-parte">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+
+            <div class="parte-card">
+              <div class="flex items-center gap-12" style="padding:10px 12px;border:1px solid var(--gray-100);border-radius:var(--radius-md);margin-bottom:8px;background:var(--gray-50)">
+                <div style="width:32px;height:32px;background:var(--blue-light);border-radius:50%;display:flex;align-items:center;justify-content:center">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+                </div>
+                <div style="flex:1">
+                  <div style="font-weight:600;font-size:13px">Juan Pérez</div>
+                  <div class="text-sm text-muted">Rut: 15.679.874-2 · Chileno · Soltero, Profesor · Av. Caupolicán 81</div>
+                </div>
+                <button class="btn btn-ghost" style="padding:4px 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button class="btn btn-ghost" style="padding:4px 6px;color:var(--danger)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+              </div>
+              <div class="flex items-center gap-12" style="padding:10px 12px;border:1px solid var(--gray-100);border-radius:var(--radius-md);background:var(--gray-50)">
+                <div style="width:32px;height:32px;background:var(--blue-light);border-radius:50%;display:flex;align-items:center;justify-content:center">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+                </div>
+                <div style="flex:1">
+                  <div style="font-weight:600;font-size:13px">Transportes Pucón Ltda.</div>
+                  <div class="text-sm text-muted">Rut: 76.543.210-5 · Persona jurídica · Av. Pucón 234</div>
+                </div>
+                <button class="btn btn-ghost" style="padding:4px 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button class="btn btn-ghost" style="padding:4px 6px;color:var(--danger)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:20px">
+            <div style="font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:14px;display:flex;align-items:center;gap:8px">
+              Parte compradora
+              <button class="btn btn-outline" style="padding:4px 10px;font-size:12px" data-open-modal="modal-agregar-parte">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <div class="flex items-center gap-12" style="padding:10px 12px;border:1px solid var(--gray-100);border-radius:var(--radius-md);background:var(--gray-50)">
+              <div style="width:32px;height:32px;background:var(--orange);border-radius:50%;opacity:0.8;display:flex;align-items:center;justify-content:center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+              </div>
+              <div style="flex:1">
+                <div style="font-weight:600;font-size:13px">Juan Pérez</div>
+                <div class="text-sm text-muted">Rut: 15.679.874-2 · Chileno · Soltero, Profesor · Av. Caupolicán 81</div>
+              </div>
+              <button class="btn btn-ghost" style="padding:4px 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+              <button class="btn btn-ghost" style="padding:4px 6px;color:var(--danger)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;text-align:center">
+            <button class="btn btn-orange" data-open-modal="modal-agregar-parte">+ Agregar parte</button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB: Cláusulas -->
+      <div class="tab-panel" id="tab-clausulas">
+        <div class="editor-main">
+          <div style="display:flex;gap:16px">
+
+            <!-- Index list -->
+            <div class="clausula-sidebar">
+              <div style="font-size:11px;font-weight:600;color:var(--text-muted);padding:4px 10px;margin-bottom:4px">Índice</div>
+              <div class="clausula-item active" data-clausula="objeto">1. Cláusula Primera: Objeto</div>
+              <div class="clausula-item" data-clausula="precio">2. Cláusula Segunda: Precio</div>
+              <div class="clausula-item" data-clausula="plazo">3. Cláusula Tercera: Plazo</div>
+              <div class="clausula-item" data-clausula="confidencialidad">4. Cláusula Cuarta: Confidencialidad</div>
+              <div class="clausula-item" data-clausula="penal">5. Cláusula Quinta: Penal</div>
+              <div class="clausula-item" data-clausula="domicilio">6. Cláusula Sexta: Domicilio</div>
+            </div>
+
+            <!-- Editor area -->
+            <div style="flex:1">
+              <div class="card" style="padding:0;overflow:hidden">
+                <div style="padding:12px 16px;border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between;background:var(--gray-50)">
+                  <div style="font-size:14px;font-weight:600;color:var(--navy)" id="clausula-editor-title">Cláusula Primera: Objeto</div>
+                  <div style="display:flex;gap:4px">
+                    <button class="btn btn-ghost" style="padding:4px 8px" title="Editar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/></svg></button>
+                    <button class="btn btn-ghost" style="padding:4px 8px" title="Info"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12" y2="16"/></svg></button>
+                    <button class="btn btn-ghost" style="padding:4px 8px" title="Comentar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+                  </div>
+                </div>
+
+                <!-- Toolbar -->
+                <div style="padding:8px 14px;border-bottom:1px solid var(--gray-100);display:flex;gap:4px;align-items:center">
+                  <button class="btn btn-ghost" style="padding:4px 8px;font-weight:700;font-size:13px">B</button>
+                  <button class="btn btn-ghost" style="padding:4px 8px;font-style:italic;font-size:13px">I</button>
+                  <button class="btn btn-ghost" style="padding:4px 8px;text-decoration:underline;font-size:13px">U</button>
+                  <div style="width:1px;height:16px;background:var(--gray-200);margin:0 4px"></div>
+                  <button class="btn btn-ghost" style="padding:4px 8px;font-size:13px">≡</button>
+                  <button class="btn btn-ghost" style="padding:4px 8px;font-size:13px">≡</button>
+                </div>
+
+                <!-- Content panels per clause -->
+                <div style="padding:16px 18px;min-height:200px">
+                  <div class="clausula-content active" id="clausula-objeto">
+                    <textarea class="form-textarea" style="border:none;outline:none;resize:none;width:100%;min-height:160px;font-size:13.5px;line-height:1.7;color:var(--text-main);background:transparent" placeholder="Redacta la cláusula de objeto...">Por el presente instrumento, la parte vendedora se obliga a vender y la parte compradora se obliga a comprar el inmueble denominado Parcela El Canto, ubicado en la comuna de Pucón, Región de La Araucanía, con todos sus derechos, usos, costumbres y servidumbres.</textarea>
+                  </div>
+                  <div class="clausula-content" id="clausula-precio" style="display:none">
+                    <textarea class="form-textarea" style="border:none;outline:none;resize:none;width:100%;min-height:160px;font-size:13.5px;line-height:1.7;background:transparent" placeholder="Redacta la cláusula de precio...">El precio de la compraventa se fija en la suma de $85.000.000 (ochenta y cinco millones de pesos), que la parte compradora pagará de la siguiente forma: un 10% al momento de firmar la presente promesa y el saldo al momento de suscribir el contrato definitivo.</textarea>
+                  </div>
+                  <div class="clausula-content" id="clausula-plazo" style="display:none">
+                    <textarea class="form-textarea" style="border:none;outline:none;resize:none;width:100%;min-height:160px;font-size:13.5px;line-height:1.7;background:transparent" placeholder="Redacta la cláusula de plazo...">El contrato definitivo de compraventa deberá suscribirse dentro del plazo de 60 días corridos contados desde la firma de este instrumento, ante el Notario Público que las partes designen de común acuerdo.</textarea>
+                  </div>
+                  <div class="clausula-content" id="clausula-confidencialidad" style="display:none">
+                    <textarea class="form-textarea" style="border:none;outline:none;resize:none;width:100%;min-height:160px;font-size:13.5px;line-height:1.7;background:transparent" placeholder="Redacta la cláusula de confidencialidad..."></textarea>
+                  </div>
+                  <div class="clausula-content" id="clausula-penal" style="display:none">
+                    <textarea class="form-textarea" style="border:none;outline:none;resize:none;width:100%;min-height:160px;font-size:13.5px;line-height:1.7;background:transparent" placeholder="Redacta la cláusula penal..."></textarea>
+                  </div>
+                  <div class="clausula-content" id="clausula-domicilio" style="display:none">
+                    <textarea class="form-textarea" style="border:none;outline:none;resize:none;width:100%;min-height:160px;font-size:13.5px;line-height:1.7;background:transparent" placeholder="Redacta la cláusula de domicilio..."></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:10px;margin-top:14px">
+                <button class="btn btn-outline" data-open-modal="modal-ocr">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Extraer datos de PDF
+                </button>
+                <button class="btn btn-outline" onclick="App.notify('Cláusula agregada')">+ Agregar cláusula</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: Gestión -->
+      <div class="tab-panel" id="tab-gestion">
+        <div class="editor-main">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+
+            <!-- Anexos -->
+            <div class="card" style="padding:18px">
+              <div style="font-size:14px;font-weight:600;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:6px">
+                Anexos y Documentos
+                <span class="icon-btn" style="width:20px;height:20px;cursor:help" title="Adjunta certificados, avalúos y documentos requeridos">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+                <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--gray-50);border-radius:var(--radius-md);border:1px solid var(--gray-100)">
+                  <div style="background:#E8414120;padding:6px;border-radius:6px">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E84141" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                  </div>
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Certificado de Matrimonio – Juan Pérez.pdf</div>
+                    <div style="font-size:11px;color:var(--text-muted)">1.2 MB · 01/10/2026</div>
+                  </div>
+                  <button class="btn btn-ghost" style="padding:3px 6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+                  <button class="btn btn-ghost" style="padding:3px 6px;color:var(--danger)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--gray-50);border-radius:var(--radius-md);border:1px solid var(--gray-100)">
+                  <div style="background:#E8414120;padding:6px;border-radius:6px">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E84141" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                  </div>
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:12.5px;font-weight:500">Avalúo Fiscal 2023 – Parcela.pdf</div>
+                    <div style="font-size:11px;color:var(--text-muted)">900 KB · 01/10/2026</div>
+                  </div>
+                  <button class="btn btn-ghost" style="padding:3px 6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+                  <button class="btn btn-ghost" style="padding:3px 6px;color:var(--danger)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+                </div>
+              </div>
+              <button class="btn btn-orange" style="width:100%;justify-content:center" data-open-modal="modal-ocr">Subir nuevo documento</button>
+            </div>
+
+            <!-- Estado y Firma -->
+            <div class="card" style="padding:18px">
+              <div style="font-size:14px;font-weight:600;color:var(--navy);margin-bottom:14px">Estado y Firma Electrónica</div>
+              <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px">Aprobación del contrato</div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+                <div style="display:flex;align-items:center;gap:8px;font-size:13px">
+                  <div style="width:18px;height:18px;background:var(--success);border-radius:50%;display:flex;align-items:center;justify-content:center">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                  </div>
+                  <span style="font-weight:500">Juan Pérez:</span> <span style="color:var(--success)">Listo</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:13px">
+                  <div style="width:18px;height:18px;background:var(--orange);border-radius:50%;display:flex;align-items:center;justify-content:center">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><circle cx="12" cy="12" r="8"/></svg>
+                  </div>
+                  <span style="font-weight:500">Transportes Pucón LTDA:</span> <span style="color:var(--orange)">En proceso</span>
+                </div>
+              </div>
+              <button class="btn btn-orange" style="width:100%;justify-content:center" onclick="App.notify('Solicitud de firma enviada')">Solicitar firma electrónica a partes</button>
+            </div>
+          </div>
+
+          <!-- Notas y actividades -->
+          <div class="card" style="padding:18px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+              <div style="font-size:14px;font-weight:600;color:var(--navy)">Notas y Actividades</div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-outline" style="font-size:12px;padding:5px 12px" onclick="App.notify('Evento creado')">Crear evento</button>
+                <button class="btn btn-orange" style="font-size:12px;padding:5px 12px" onclick="App.notify('Nota agregada')">Agregar nota</button>
+              </div>
+            </div>
+            <div class="activity-list">
+              <div class="activity-item">
+                <div class="activity-dot"></div>
+                <div>
+                  <div class="activity-text"><strong>01/10/2026 10:30 am</strong> – Juan Pérez. Reunión de seguimiento agendada</div>
+                </div>
+                <div style="display:flex;gap:4px;margin-left:auto">
+                  <button class="btn btn-ghost" style="padding:3px 6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/></svg></button>
+                  <button class="btn btn-ghost" style="padding:3px 6px;color:var(--danger)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-dot empty"></div>
+                <div>
+                  <div class="activity-text"><strong>01/10/2026 10:30 am</strong> – Abogado. Borrador revisado y enviado al cliente</div>
+                </div>
+                <div style="display:flex;gap:4px;margin-left:auto">
+                  <button class="btn btn-ghost" style="padding:3px 6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/></svg></button>
+                  <button class="btn btn-ghost" style="padding:3px 6px;color:var(--danger)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-dot empty"></div>
+                <div>
+                  <div class="activity-text"><strong>01/10/2026 10:30 am</strong> – Juan Pérez. Reunión de seguimiento agendada</div>
+                </div>
+                <div style="display:flex;gap:4px;margin-left:auto">
+                  <button class="btn btn-ghost" style="padding:3px 6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/></svg></button>
+                  <button class="btn btn-ghost" style="padding:3px 6px;color:var(--danger)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+    <!-- END EDITOR -->
+
+  </div><!-- end main-content -->
+</div><!-- end app-layout -->
+
+<!-- ── ASISTENTE PANEL ──────────────────────── -->
+<div class="asistente-panel" id="asistente-panel">
+  <div class="asistente-header">
+    <div class="asistente-title">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 5v5l3 3"/></svg>
+      Asistente virtual
+    </div>
+    <button id="asistente-close" style="background:none;border:none;color:rgba(255,255,255,0.7);cursor:pointer;font-size:18px;line-height:1">×</button>
+  </div>
+  <div class="asistente-messages" id="asistente-messages">
+    <div class="ai-bubble" data-question="¿Qué documentos debo pedir para terminar un contrato de arriendo?">¿Qué documentos debo pedir para terminar un contrato de arriendo?</div>
+    <div class="ai-bubble" data-question="¿Qué pasa si entrego el contrato en el plazo indicado?">¿Qué pasa si entrego el contrato en el plazo indicado?</div>
+    <div class="ai-bubble" data-question="¿Qué pasa si no termino mi contrato en el plazo definido?">¿Qué pasa si no termino mi contrato en el plazo definido?</div>
+  </div>
+  <div class="asistente-input">
+    <input type="text" id="asistente-input" placeholder="Escribe una consulta...">
+    <button class="asistente-send" id="asistente-send">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ── SIDE PANEL (contrato detail) ────────── -->
+<div class="side-panel" id="side-panel">
+  <div class="side-panel-header">
+    <div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">Contrato</div>
+      <div class="side-panel-title">Promesa de Compraventa</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="cursor:pointer;font-size:18px">☆</span>
+      <button id="side-panel-close" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--gray-400)">×</button>
+    </div>
+  </div>
+  <div class="side-panel-body">
+    <div class="info-row"><span class="info-label">Fecha creación</span><span class="info-value">15/01/2026</span></div>
+    <div class="info-row"><span class="info-label">Partes</span><span class="info-value">Pedro López · Transportes Pucón</span></div>
+    <div class="info-row"><span class="info-label">Ubicación</span><span class="info-value">Parcela El Canto, Pucón</span></div>
+    <div class="info-row"><span class="info-label">Etiquetas</span><span><span class="badge badge-proceso" style="margin-right:4px">Inmobiliario</span><span class="badge badge-pendiente">Promesa</span></span></div>
+
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--gray-100)">
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;cursor:pointer">Última actividad <span>∨</span></div>
+      <div style="font-size:12px;color:var(--text-muted)">15/01/2026 – Borrador revisado y enviado al cliente</div>
+    </div>
+
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--gray-100)">
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;cursor:pointer">Notas y fechas importantes <span>∨</span></div>
+      <div style="background:var(--bg-warm);border-radius:var(--radius-md);padding:10px;font-size:12px;color:var(--text-muted)">Vencimiento: 10 Abril 2026 · Revisión notaría pendiente</div>
+    </div>
+
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--gray-100)">
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;cursor:pointer">Contratos asociados <span>∨</span></div>
+      <div style="font-size:12px;color:var(--text-muted)">Sin contratos asociados</div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:20px;padding-top:14px;border-top:1px solid var(--gray-100)">
+      <button class="btn btn-outline" style="flex:1;justify-content:center" onclick="App.navigate('editor')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/></svg>
+        Editar
+      </button>
+      <button class="btn btn-outline" style="flex:1;justify-content:center" onclick="App.notify('Correo enviado')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        Correo
+      </button>
+      <button class="btn btn-ghost" style="color:var(--danger);padding:6px 8px" onclick="App.notify('Contrato eliminado')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end app-screen -->
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║          MODALS                          ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+
+<!-- Modal: Nuevo Contrato -->
+<div class="modal-overlay" id="modal-nuevo-contrato">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nuevo Contrato</div>
+      <button class="modal-close" data-close-modal="modal-nuevo-contrato">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Tipo de contrato</label>
+        <select class="form-select">
+          <option>Promesa de Compraventa</option>
+          <option>Compraventa</option>
+          <option>Contrato de Arriendo</option>
+          <option>Mandato Especial de Venta</option>
+          <option>Contrato de Trabajo</option>
+          <option>Contrato de Sociedad</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nombre del contrato</label>
+        <input class="form-input" placeholder="Ej: Promesa Compraventa Juan Pérez">
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+        <button class="btn btn-outline" data-close-modal="modal-nuevo-contrato">Cancelar</button>
+        <button class="btn btn-orange" onclick="document.getElementById('modal-nuevo-contrato').classList.remove('open');App.navigate('editor')">Crear contrato</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Agregar Parte -->
+<div class="modal-overlay" id="modal-agregar-parte">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Agregar Parte Vendedora</div>
+      <button class="modal-close" data-close-modal="modal-agregar-parte">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-target="tab-contactos">Usar contactos</button>
+        <button class="modal-tab" data-target="tab-manual">Ingresar Manualmente</button>
+        <button class="modal-tab" data-target="tab-solicitar">Solicitar Datos</button>
+      </div>
+
+      <div class="modal-tab-panel active" id="tab-contactos">
+        <div style="margin-bottom:12px">
+          <div class="topbar-search" style="width:100%">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity="0.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Buscar contacto...">
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="padding:10px 12px;border:1px solid var(--gray-100);border-radius:var(--radius-md);cursor:pointer;display:flex;align-items:center;gap:10px" onclick="App.notify('Parte agregada');document.getElementById('modal-agregar-parte').classList.remove('open')">
+            <div style="width:28px;height:28px;background:var(--blue-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--navy)">JP</div>
+            <div><div style="font-size:13px;font-weight:500">Juan Pérez</div><div style="font-size:11px;color:var(--text-muted)">15.679.874-2</div></div>
+          </div>
+          <div style="padding:10px 12px;border:1px solid var(--gray-100);border-radius:var(--radius-md);cursor:pointer;display:flex;align-items:center;gap:10px" onclick="App.notify('Parte agregada');document.getElementById('modal-agregar-parte').classList.remove('open')">
+            <div style="width:28px;height:28px;background:var(--orange);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:white;opacity:0.85">MG</div>
+            <div><div style="font-size:13px;font-weight:500">María González Soto</div><div style="font-size:11px;color:var(--text-muted)">12.456.123-K</div></div>
+          </div>
+          <div style="padding:10px 12px;border:1px solid var(--gray-100);border-radius:var(--radius-md);cursor:pointer;display:flex;align-items:center;gap:10px" onclick="App.notify('Parte agregada');document.getElementById('modal-agregar-parte').classList.remove('open')">
+            <div style="width:28px;height:28px;background:var(--gray-100);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--gray-600)">TP</div>
+            <div><div style="font-size:13px;font-weight:500">Transportes Pucón Ltda.</div><div style="font-size:11px;color:var(--text-muted)">76.543.210-5</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-tab-panel" id="tab-manual" style="display:none">
+        <!-- Tipo persona -->
+        <div style="display:flex;gap:8px;margin-bottom:14px" class="parte-type-group">
+          <button class="btn btn-outline parte-type-btn active" style="padding:6px 14px;font-size:12px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+            Persona
+          </button>
+          <button class="btn btn-outline parte-type-btn" style="padding:6px 14px;font-size:12px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+            Empresa
+          </button>
+          <button class="btn btn-outline parte-type-btn" style="padding:6px 14px;font-size:12px">Rep. Legal</button>
+        </div>
+
+        <div class="form-group">
+          <input class="form-input" placeholder="Rut... ej 8.765.345-2">
+        </div>
+        <div class="form-group">
+          <input class="form-input" placeholder="Nombre completo">
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group"><input class="form-input" placeholder="Nacionalidad"></div>
+          <div class="form-group"><input class="form-input" placeholder="Estado civil"></div>
+        </div>
+        <div class="form-group">
+          <input class="form-input" placeholder="Profesión / Ocupación">
+        </div>
+        <div class="form-group">
+          <input class="form-input" placeholder="Domicilio">
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:12.5px">
+          <input type="checkbox" id="es-rep"> <label for="es-rep">Es representante legal (RL)</label>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button class="btn btn-outline" data-close-modal="modal-agregar-parte">Cancelar</button>
+          <button class="btn btn-orange" onclick="App.notify('Parte agregada');document.getElementById('modal-agregar-parte').classList.remove('open')">+ Agregar</button>
+        </div>
+      </div>
+
+      <div class="modal-tab-panel" id="tab-solicitar" style="display:none">
+        <div class="form-group">
+          <label class="form-label">Correo electrónico de la parte</label>
+          <input class="form-input" placeholder="correo@ejemplo.com" type="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mensaje personalizado (opcional)</label>
+          <textarea class="form-textarea" placeholder="Hola, te solicito completar tus datos para el contrato..."></textarea>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button class="btn btn-outline" data-close-modal="modal-agregar-parte">Cancelar</button>
+          <button class="btn btn-orange" onclick="App.notify('Solicitud enviada por correo');document.getElementById('modal-agregar-parte').classList.remove('open')">Enviar solicitud</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal: OCR / Subir PDF -->
+<div class="modal-overlay" id="modal-ocr">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Subir documento</div>
+      <button class="modal-close" data-close-modal="modal-ocr">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="border:2px dashed var(--gray-200);border-radius:var(--radius-lg);padding:32px;text-align:center;margin-bottom:16px;cursor:pointer;transition:border-color 0.15s" onmouseenter="this.style.borderColor='var(--blue)'" onmouseleave="this.style.borderColor='var(--gray-200)'">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5" style="margin:0 auto 10px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div style="font-size:14px;font-weight:500;color:var(--navy)">Arrastra tu PDF aquí</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">o haz clic para buscar en tu computador</div>
+      </div>
+      <div style="background:var(--gray-50);border-radius:var(--radius-md);padding:12px;font-size:12.5px;color:var(--text-muted)">
+        <strong style="color:var(--navy)">OCR automático:</strong> Extraeremos automáticamente los datos del documento y generaremos las cláusulas correspondientes.
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+        <button class="btn btn-outline" data-close-modal="modal-ocr">Cancelar</button>
+        <button class="btn btn-orange" onclick="App.notify('Documento subido y procesando OCR...');document.getElementById('modal-ocr').classList.remove('open')">Subir y procesar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Nuevo Contacto -->
+<div class="modal-overlay" id="modal-nuevo-contacto">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nuevo Contacto</div>
+      <button class="modal-close" data-close-modal="modal-nuevo-contacto">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><input class="form-input" placeholder="RUT / Pasaporte"></div>
+      <div class="form-group"><input class="form-input" placeholder="Nombre completo"></div>
+      <div class="form-grid-2">
+        <div class="form-group"><input class="form-input" placeholder="Nacionalidad"></div>
+        <div class="form-group"><input class="form-input" placeholder="Estado civil"></div>
+      </div>
+      <div class="form-group"><input class="form-input" placeholder="Profesión / Ocupación"></div>
+      <div class="form-group"><input class="form-input" placeholder="Domicilio"></div>
+      <div class="form-group"><input class="form-input" placeholder="Correo electrónico" type="email"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px">
+        <button class="btn btn-outline" data-close-modal="modal-nuevo-contacto">Cancelar</button>
+        <button class="btn btn-orange" onclick="App.notify('Contacto guardado');document.getElementById('modal-nuevo-contacto').classList.remove('open')">Guardar contacto</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Notification toast -->
+<div class="notification" id="notification"></div>
+
+<!-- Extra CSS -->
+<style>
+.cal-day {
+  padding: 8px 4px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.1s;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+}
+.cal-day:hover { background: var(--gray-50); }
+.cal-day.today {
+  background: var(--navy);
+  color: white;
+  font-weight: 600;
+  border-radius: 50%;
+}
+.cal-day.has-event::after {
+  content: '';
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--orange);
+  display: block;
+}
+.clausula-content { display: none; }
+.clausula-content.active { display: block; }
+.modal-tab-panel { display: none; }
+.modal-tab-panel.active { display: block; }
+.parte-type-btn.active {
+  background: var(--navy);
+  color: white;
+  border-color: var(--navy);
+}
+.contract-row.selected { background: rgba(91,170,242,0.07); }
+</style>
+
+<script>
+/* ── Decodify App JS ─────────────────────────── */
+
+const App = {
+  currentPage: 'home',
+  asistente: false,
+  sidePanel: false,
+  sidebarCollapsed: false,
+
+  init() {
+    this.bindNav();
+    this.bindSidebar();
+    this.bindModals();
+    this.bindEditor();
+    this.bindAsistente();
+    this.bindSidePanel();
+    this.bindTable();
+    this.showPage('home');
+  },
+
+  navigate(page) {
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    const navEl = document.querySelector(`[data-page="${page}"]`);
+    if (navEl) navEl.classList.add('active');
+    this.showPage(page);
+  },
+
+  showPage(page) {
+    this.currentPage = page;
+    document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+    const el = document.getElementById(`page-${page}`);
+    if (el) el.classList.add('active');
+
+    // Update topbar title
+    const titles = {
+      home: (()=>{ const u=Session&&Session.get&&Session.get(); return u ? 'Bienvenido, '+u.name.split(' ')[0] : 'Bienvenido'; })(),
+      contratos: 'Mis contratos',
+      calendario: 'Calendario',
+      contactos: 'Contactos',
+      editor: 'Nuevo contrato',
+    };
+    const topTitle = document.querySelector('.topbar-title');
+    if (topTitle) topTitle.textContent = titles[page] || '';
+
+    // Close panels when changing pages
+    if (page !== 'editor') {
+      this.closeAsistente();
+    }
+  },
+
+  bindNav() {
+    document.querySelectorAll('[data-page]').forEach(el => {
+      el.addEventListener('click', () => {
+        const page = el.dataset.page;
+        this.navigate(page);
+      });
+    });
+  },
+
+  bindSidebar() {
+    const btn = document.getElementById('collapse-btn');
+    const sidebar = document.getElementById('sidebar');
+    if (!btn || !sidebar) return;
+    btn.addEventListener('click', () => {
+      this.sidebarCollapsed = !this.sidebarCollapsed;
+      sidebar.classList.toggle('collapsed', this.sidebarCollapsed);
+      const icon = btn.querySelector('svg');
+      if (icon) {
+        icon.style.transform = this.sidebarCollapsed ? 'rotate(180deg)' : '';
+      }
+    });
+  },
+
+  bindModals() {
+    // New contract modal
+    document.querySelectorAll('[data-open-modal]').forEach(el => {
+      el.addEventListener('click', () => {
+        const modal = document.getElementById(el.dataset.openModal);
+        if (modal) modal.classList.add('open');
+      });
+    });
+
+    document.querySelectorAll('[data-close-modal]').forEach(el => {
+      el.addEventListener('click', () => {
+        const modal = document.getElementById(el.dataset.closeModal) || el.closest('.modal-overlay');
+        if (modal) modal.classList.remove('open');
+      });
+    });
+
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.classList.remove('open');
+      });
+    });
+
+    // Modal tabs
+    document.querySelectorAll('.modal-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const group = tab.closest('[data-tab-group]') || tab.parentElement;
+        group.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const target = tab.dataset.target;
+        if (target) {
+          const container = tab.closest('.modal-body') || document;
+          container.querySelectorAll('.modal-tab-panel').forEach(p => p.classList.remove('active'));
+          const panel = document.getElementById(target);
+          if (panel) panel.classList.add('active');
+        }
+      });
+    });
+  },
+
+  bindEditor() {
+    // Editor tabs (Partes / Cláusulas / Gestión)
+    document.querySelectorAll('.editor-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.editor-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        const panel = document.getElementById(tab.dataset.tab);
+        if (panel) panel.classList.add('active');
+      });
+    });
+
+    // Cláusula selection
+    document.querySelectorAll('.clausula-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.clausula-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        const clausula = item.dataset.clausula;
+        document.querySelectorAll('.clausula-content').forEach(c => c.classList.remove('active'));
+        const content = document.getElementById(`clausula-${clausula}`);
+        if (content) content.classList.add('active');
+        // Update editor header
+        const titleEl = document.getElementById('clausula-editor-title');
+        if (titleEl) titleEl.textContent = item.textContent.trim();
+      });
+    });
+
+    // Navigate to editor
+    document.querySelectorAll('[data-go-editor]').forEach(el => {
+      el.addEventListener('click', () => {
+        this.navigate('editor');
+        if (el.dataset.goEditor === 'with-asistente') {
+          setTimeout(() => this.openAsistente(), 200);
+        }
+      });
+    });
+
+    // Partes type toggles (persona/empresa/rep)
+    document.querySelectorAll('.parte-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.closest('.parte-type-group').querySelectorAll('.parte-type-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+  },
+
+  openAsistente() {
+    this.asistente = true;
+    const panel = document.getElementById('asistente-panel');
+    const main = document.querySelector('.editor-main');
+    if (panel) panel.classList.add('open');
+    if (main) main.classList.add('with-asistente');
+  },
+
+  closeAsistente() {
+    this.asistente = false;
+    const panel = document.getElementById('asistente-panel');
+    const main = document.querySelector('.editor-main');
+    if (panel) panel.classList.remove('open');
+    if (main) main.classList.remove('with-asistente');
+  },
+
+  bindAsistente() {
+    const toggleBtn = document.getElementById('asistente-toggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        this.asistente ? this.closeAsistente() : this.openAsistente();
+      });
+    }
+
+    const closeBtn = document.getElementById('asistente-close');
+    if (closeBtn) closeBtn.addEventListener('click', () => this.closeAsistente());
+
+    // Suggested questions
+    document.querySelectorAll('.ai-bubble[data-question]').forEach(bubble => {
+      bubble.addEventListener('click', () => {
+        const input = document.getElementById('asistente-input');
+        if (input) input.value = bubble.dataset.question;
+        this.sendAsisteMessage(bubble.dataset.question);
+      });
+    });
+
+    // Send button
+    const sendBtn = document.getElementById('asistente-send');
+    const input = document.getElementById('asistente-input');
+    if (sendBtn && input) {
+      sendBtn.addEventListener('click', () => this.sendAsisteMessage(input.value));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') this.sendAsisteMessage(input.value);
+      });
+    }
+  },
+
+  sendAsisteMessage(text) {
+    if (!text || !text.trim()) return;
+    const messages = document.getElementById('asistente-messages');
+    const input = document.getElementById('asistente-input');
+    if (!messages) return;
+
+    // User bubble
+    const userBubble = document.createElement('div');
+    userBubble.className = 'user-bubble';
+    userBubble.textContent = text;
+    messages.appendChild(userBubble);
+
+    // AI response (simulated)
+    setTimeout(() => {
+      const aiBubble = document.createElement('div');
+      aiBubble.className = 'ai-bubble';
+      const responses = {
+        '¿Qué documentos debo pedir para terminar un contrato de arriendo?': 'Para terminar un arriendo necesitas: aviso de término con 30 días de anticipación, acta de entrega del inmueble, y el contrato original. Si hay deuda pendiente, certificado de deuda de arriendos.',
+        '¿Qué pasa si entrego el contrato en el plazo indicado?': 'Si cumples el plazo, se genera la obligación para ambas partes. Debes documentar la entrega con acuse de recibo firmado o confirmación por correo.',
+        '¿Qué pasa si no termino mi contrato en el plazo definido?': 'El incumplimiento del plazo puede generar indemnización de perjuicios. Revisa la cláusula penal del contrato para conocer el monto específico pactado.',
+      };
+      aiBubble.textContent = responses[text] || 'Analizando el contrato... Te recomiendo revisar las cláusulas de plazo y las obligaciones de cada parte. ¿Quieres que profundice en alguna cláusula específica?';
+      messages.appendChild(aiBubble);
+      messages.scrollTop = messages.scrollHeight;
+    }, 700);
+
+    if (input) input.value = '';
+    messages.scrollTop = messages.scrollHeight;
+  },
+
+  bindSidePanel() {
+    document.querySelectorAll('[data-open-side]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const panel = document.getElementById('side-panel');
+        if (panel) panel.classList.add('open');
+        this.sidePanel = true;
+      });
+    });
+
+    const closeBtn = document.getElementById('side-panel-close');
+    if (closeBtn) closeBtn.addEventListener('click', () => {
+      document.getElementById('side-panel')?.classList.remove('open');
+      this.sidePanel = false;
+    });
+  },
+
+  bindTable() {
+    document.querySelectorAll('.contract-row').forEach(row => {
+      row.addEventListener('click', () => {
+        document.querySelectorAll('.contract-row').forEach(r => r.classList.remove('selected'));
+        row.classList.add('selected');
+        document.getElementById('side-panel')?.classList.add('open');
+      });
+    });
+  },
+
+  notify(msg) {
+    const el = document.getElementById('notification');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 3000);
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => App.init());
+
+</script>
+<script>
+
+/* ══ AUTH MODULE ═════════════════════════════════════
+   Usuarios demo (reemplazar por fetch a /api/auth)
+   - juan.perez@gmail.com / demo1234
+   - admin@decodify.cl / admin123
+══════════════════════════════════════════════════ */
+const DEMO_USERS = [
+  { email:'juan.perez@gmail.com', password:'demo1234', name:'Juan Pérez', role:'Abogado' },
+  { email:'admin@decodify.cl',    password:'admin123',  name:'Administrador', role:'Admin' },
+];
+
+const Auth = {
+  show(viewId) {
+    document.querySelectorAll('.auth-view').forEach(v => v.classList.remove('active'));
+    const el = document.getElementById(viewId);
+    if (el) el.classList.add('active');
+    // reset all errors
+    document.querySelectorAll('.auth-ferr').forEach(e => e.classList.remove('show'));
+    document.querySelectorAll('.auth-inp-wrap input').forEach(i => i.classList.remove('inp-error'));
+    document.querySelectorAll('.auth-banner-err,.auth-banner-ok').forEach(b => b.classList.remove('show'));
+  },
+
+  isEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); },
+
+  ferr(id, msg) {
+    const el = document.getElementById(id);
+    if (msg) el.textContent = msg;
+    el.classList.add('show');
+  },
+
+  setLoading(btnId, on) {
+    const btn = document.getElementById(btnId);
+    if (on) { btn.classList.add('loading'); btn.disabled = true; }
+    else    { btn.classList.remove('loading'); btn.disabled = false; }
+  },
+
+  togglePwd(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.innerHTML = show
+      ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+      : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  },
+
+  login() {
+    const email = document.getElementById('li-email').value.trim();
+    const pass  = document.getElementById('li-pass').value;
+    let ok = true;
+    document.getElementById('login-err').classList.remove('show');
+    ['li-email','li-pass'].forEach(id => document.getElementById(id).classList.remove('inp-error'));
+    ['fe-email','fe-pass'].forEach(id => document.getElementById(id).classList.remove('show'));
+
+    if (!this.isEmail(email)) {
+      document.getElementById('li-email').classList.add('inp-error');
+      this.ferr('fe-email'); ok = false;
+    }
+    if (pass.length < 6) {
+      document.getElementById('li-pass').classList.add('inp-error');
+      this.ferr('fe-pass'); ok = false;
+    }
+    if (!ok) return;
+
+    this.setLoading('btn-login', true);
+    // ↓ Replace setTimeout with: fetch('/api/auth/login', {method:'POST', body:JSON.stringify({email,pass})})
+    setTimeout(() => {
+      const user = DEMO_USERS.find(u => u.email === email && u.password === pass);
+      if (user) {
+        Session.save(user);
+        App.notify('¡Bienvenido, ' + user.name.split(' ')[0] + '!');
+        setTimeout(() => showApp(), 700);
+      } else {
+        this.setLoading('btn-login', false);
+        document.getElementById('login-err-msg').textContent = 'Correo o contraseña incorrectos.';
+        document.getElementById('login-err').classList.add('show');
+        document.getElementById('li-email').classList.add('inp-error');
+        document.getElementById('li-pass').classList.add('inp-error');
+      }
+    }, 1100);
+  },
+
+  register() {
+    const email = document.getElementById('reg-email').value.trim();
+    const pass  = document.getElementById('reg-pass').value;
+    const terms = document.getElementById('reg-terms').checked;
+    let ok = true;
+    ['fe-reg-email','fe-reg-pass','fe-terms'].forEach(id => document.getElementById(id).classList.remove('show'));
+    ['reg-email','reg-pass'].forEach(id => document.getElementById(id).classList.remove('inp-error'));
+
+    if (!this.isEmail(email)) {
+      document.getElementById('reg-email').classList.add('inp-error');
+      this.ferr('fe-reg-email'); ok = false;
+    }
+    if (pass.length < 6) {
+      document.getElementById('reg-pass').classList.add('inp-error');
+      this.ferr('fe-reg-pass'); ok = false;
+    }
+    if (!terms) { this.ferr('fe-terms', 'Debes aceptar los términos para continuar.'); ok = false; }
+    if (!ok) return;
+
+    this.setLoading('btn-register', true);
+    // ↓ Replace with: fetch('/api/auth/register', {...})
+    setTimeout(() => {
+      const user = { email, name: email.split('@')[0], role: 'Abogado' };
+      Session.save(user);
+      App.notify('¡Cuenta creada exitosamente!');
+      setTimeout(() => showApp(), 700);
+    }, 1200);
+  },
+
+  forgot() {
+    const email = document.getElementById('forgot-email').value.trim();
+    document.getElementById('forgot-email').classList.remove('inp-error');
+    document.getElementById('fe-forgot').classList.remove('show');
+    document.getElementById('forgot-ok').classList.remove('show');
+
+    if (!this.isEmail(email)) {
+      document.getElementById('forgot-email').classList.add('inp-error');
+      this.ferr('fe-forgot', 'Ingresa un correo válido.');
+      return;
+    }
+    this.setLoading('btn-forgot', true);
+    setTimeout(() => {
+      this.setLoading('btn-forgot', false);
+      document.getElementById('forgot-ok').classList.add('show');
+      document.getElementById('forgot-email').value = '';
+      App.notify('Enlace enviado a ' + email);
+    }, 1000);
+  },
+
+  sso(provider) {
+    App.notify('Conectando con ' + provider + '...');
+    // ↓ Replace with: window.location.href = '/api/auth/sso/' + provider
+    setTimeout(() => {
+      const user = { name: 'Usuario ' + provider, role: 'Abogado', email: 'sso@decodify.cl' };
+      Session.save(user);
+      App.notify('¡Bienvenido!');
+      setTimeout(() => showApp(), 700);
+    }, 1300);
+  }
+};
+
+/* ══ SESSION MODULE ══════════════════════════════ */
+const Session = {
+  save(user) { localStorage.setItem('deco_sess', JSON.stringify(user)); },
+  get()      { try { return JSON.parse(localStorage.getItem('deco_sess')); } catch { return null; } },
+  clear()    { localStorage.removeItem('deco_sess'); },
+};
+
+/* ══ SCREEN FLOW ═════════════════════════════════ */
+function showAuth() {
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app-screen').style.display  = 'none';
+  Auth.show('av-login');
+}
+function showRegister() { Auth.show('av-register'); }
+function showLogin()    { Auth.show('av-login'); }
+function showApp() {
+  const user = Session.get();
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display  = 'block';
+
+  if (user) {
+    // Populate sidebar user
+    const nameEl   = document.getElementById('sb-name');
+    const roleEl   = document.getElementById('sb-role');
+    const avatarEl = document.getElementById('sb-avatar');
+    if (nameEl) nameEl.textContent = user.name;
+    if (roleEl) roleEl.textContent = user.role;
+    if (avatarEl) {
+      avatarEl.textContent = user.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    }
+    // Update home greeting
+    const tt = document.querySelector('.topbar-title');
+    if (tt && App.currentPage === 'home') {
+      tt.textContent = 'Bienvenido, ' + user.name.split(' ')[0];
+    }
+  }
+}
+
+function logout() {
+  if (confirm('¿Cerrar sesión?')) {
+    Session.clear();
+    showAuth();
+    Auth.show('av-login');
+  }
+}
+
+/* ── Password strength ── */
+document.addEventListener('DOMContentLoaded', () => {
+  const regPass = document.getElementById('reg-pass');
+  if (regPass) {
+    regPass.addEventListener('input', function() {
+      const val = this.value;
+      const wrap = document.getElementById('strength-wrap');
+      if (!val) { wrap.style.display='none'; return; }
+      wrap.style.display = 'block';
+      let score = 0;
+      if (val.length >= 8) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+      const colors = ['','#D94F4F','#E8894A','#5BAAF2','#2E9E6B'];
+      const labels = ['','Muy débil','Débil','Buena','Fuerte'];
+      for (let i=1;i<=4;i++) {
+        document.getElementById('sb'+i).style.background = i<=score ? colors[score] : 'var(--gray-200)';
+      }
+      const lbl = document.getElementById('strength-lbl');
+      lbl.textContent = labels[score];
+      lbl.style.color = colors[score];
+    });
+  }
+
+  // Enter key bindings
+  const liEmail = document.getElementById('li-email');
+  const liPass  = document.getElementById('li-pass');
+  if (liEmail) liEmail.addEventListener('keydown', e => { if(e.key==='Enter') liPass.focus(); });
+  if (liPass)  liPass.addEventListener('keydown',  e => { if(e.key==='Enter') Auth.login(); });
+
+  const fEmail = document.getElementById('forgot-email');
+  if (fEmail) fEmail.addEventListener('keydown', e => { if(e.key==='Enter') Auth.forgot(); });
+
+  const rPass = document.getElementById('reg-pass');
+  if (rPass) rPass.addEventListener('keydown', e => { if(e.key==='Enter') Auth.register(); });
+
+  // Check session on load
+  const user = Session.get();
+  if (user) {
+    showApp();
+  } else {
+    showAuth();
+  }
+});
+
+</script>
+</body>
+</html>
